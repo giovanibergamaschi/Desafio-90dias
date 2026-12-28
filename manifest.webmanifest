@@ -1,0 +1,10 @@
+{
+  "name": "Desafio 90 Dias",
+  "short_name": "Desafio 90",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1219",
+  "theme_color": "#10151d",
+  "description": "Competição Giovani x Bruno — janeiro a março de 2027",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<title>Desafio 90 Dias</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0d1219;--panel:#151e29;--panel2:#1c2937;--line:#293747;--text:#f3f6fa;--muted:#9eacbb;--gold:#f0bd4f;--green:#56d39a;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2a3b 0,#0d1219 55%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 22px}.brand{display:flex;align-items:center;gap:12px}.mark{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#f5ca65,#b7791f);display:grid;place-items:center;color:#111;font-size:23px;font-weight:900}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--gold);font-weight:800}.brand h1{font-size:21px;line-height:1.1;margin:2px 0}.muted{color:var(--muted)}.pill{border:1px solid var(--line);padding:6px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+.hero{background:linear-gradient(120deg,#1b2a39,#121b26);border:1px solid #334457;border-radius:20px;padding:22px;margin-bottom:16px;position:relative;overflow:hidden}.hero:after{content:"90";position:absolute;right:20px;top:-26px;font-size:130px;font-weight:900;color:#ffffff08}.hero h2{font-size:27px;margin:6px 0}.hero p{margin:4px 0;color:var(--muted)}.hero strong{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}.card h3{margin:0 0 12px;font-size:15px}.metric{font-size:27px;font-weight:850;letter-spacing:-1px;margin-top:4px}.metric small{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:0}.label{color:var(--muted);font-size:12px}.section{margin:18px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}.section h2{font-size:17px;margin:0}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.tab,button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer}.tab.active,button.primary{background:var(--gold);border-color:var(--gold);color:#171717}.tab:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;background:#0f1721;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);margin-top:5px;font:inherit}label{display:block;color:var(--muted);font-size:12px;margin:10px 0}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.full{width:100%}.hidden{display:none!important}.notice{padding:11px 13px;border-radius:11px;background:#263446;color:#dce8f5;margin:10px 0;font-size:13px}.error{background:#482b30;color:#ffdadd}.success{background:#173c30;color:#c8ffe7}.rankrow{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.rankrow:last-child{border:0}.medal{font-size:20px}.bar{height:8px;background:#263443;border-radius:99px;overflow:hidden;margin-top:7px}.bar span{display:block;height:100%;background:linear-gradient(90deg,#d89b31,#f5d47e);border-radius:99px}.activity{padding:11px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.activity:last-child{border:0}.small{font-size:12px}.foot{color:var(--muted);text-align:center;font-size:11px;padding:24px 0}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.hero h2{font-size:23px}.wrap{padding:13px}.metric{font-size:24px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div class="brand"><div class="mark">90</div><div><div class="eyebrow">COMPETIÇÃO 2027</div><h1>DESAFIO 90 DIAS</h1></div></div>
+ <span class="pill" id="connection">Conectando...</span>
+</header>
+
+<section id="auth" class="card">
+ <h2 style="margin:0 0 5px">Entre na competição</h2>
+ <p class="muted small">Crie seu acesso ou entre com sua conta. Giovani e Bruno terão registros individuais e ranking compartilhado.</p>
+ <div id="authMessage" class="notice hidden"></div>
+ <label>E-mail<input id="email" type="email" autocomplete="email" placeholder="seu@email.com"></label>
+ <label>Senha<input id="password" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
+ <div class="actions"><button class="primary" id="loginBtn">Entrar</button><button id="signupBtn">Criar conta</button></div>
+</section>
+
+<main id="app" class="hidden">
+ <section class="hero">
+  <div class="eyebrow">01 DE JANEIRO — 31 DE MARÇO DE 2027</div>
+  <h2>Dois competidores.<br><strong>90 dias de superação.</strong></h2>
+  <p id="countdown">A disputa começa em breve.</p>
+  <div class="actions"><button class="primary" id="showRegister">+ Registrar atividade</button><button id="showWeight">Registrar peso</button></div>
+ </section>
+
+ <div class="grid">
+  <div class="card"><div class="label">DISTÂNCIA TOTAL</div><div class="metric" id="totalKm">0 <small>km</small></div><div class="label">Corrida + caminhada</div></div>
+  <div class="card"><div class="label">TEMPO ATIVO</div><div class="metric" id="totalTime">0 <small>h</small></div><div class="label">Todas as modalidades</div></div>
+  <div class="card"><div class="label">PESO PERDIDO</div><div class="metric" id="weightLost">—</div><div class="label">Variação desde o peso inicial</div></div>
+ </div>
+
+ <div class="section"><h2>🏆 Placar da competição</h2><span class="pill" id="overallLeader">Empate</span></div>
+ <div class="two">
+  <section class="card"><h3>Classificação geral</h3><div id="overallRanking"></div><p class="muted small">1º lugar na categoria = 2 pontos; 2º = 1 ponto; empate = 1 ponto para cada.</p></section>
+  <section class="card"><h3>Campeões por categoria</h3><div id="categoryRanking"></div></section>
+ </div>
+
+ <div class="tabs">
+  <button class="tab active" data-tab="register">Registrar</button><button class="tab" data-tab="history">Histórico</button><button class="tab" data-tab="compare">Comparativo</button>
+ </div>
+
+ <section id="panel-register" class="card">
+  <h3>Registrar atividade</h3>
+  <div class="formgrid">
+   <label>Modalidade<select id="activityType"><option>Corrida</option><option>Caminhada</option><option>Musculação</option><option>Exercícios livres</option><option>Futebol</option><option>Esportes diversos</option><option>Outros</option></select></label>
+   <label>Data<input id="activityDate" type="date"></label>
+   <label>Duração (minutos)<input id="duration" type="number" min="1" step="1" placeholder="Ex.: 45"></label>
+   <label>Distância (km) — se aplicável<input id="distance" type="number" min="0" step="0.01" placeholder="Ex.: 5.20"></label>
+  </div>
+  <label>Observação (opcional)<input id="activityNote" maxlength="120" placeholder="Ex.: corrida no parque"></label>
+  <div class="notice">Corrida e caminhada entram nos quilômetros e no tempo ativo. As demais modalidades entram no tempo ativo.</div>
+  <div id="registerMessage" class="notice hidden"></div>
+  <button class="primary full" id="saveActivity">Salvar atividade</button>
+ </section>
+
+ <section id="panel-history" class="card hidden"><h3>Atividades recentes</h3><div id="historyList" class="muted small">Nenhuma atividade registrada.</div></section>
+ <section id="panel-compare" class="card hidden"><h3>Comparativo individual</h3><div id="compareContent"></div></section>
+
+ <div class="section"><h2>⚖️ Pesagens</h2><span class="pill">Histórico de peso</span></div>
+ <section class="card">
+  <div class="formgrid">
+   <label>Peso (kg)<input id="weightValue" type="number" min="20" max="400" step="0.1" placeholder="Ex.: 78.0"></label>
+   <label>Data da pesagem<input id="weightDate" type="date"></label>
+  </div>
+  <div id="weightMessage" class="notice hidden"></div>
+  <button class="primary full" id="saveWeight">Salvar pesagem</button>
+  <div id="weightHistory" style="margin-top:12px"></div>
+ </section>
+ <div class="actions"><button id="refreshBtn">Atualizar dados</button><button id="logoutBtn">Sair</button></div>
+</main>
+<div class="foot">DESAFIO 90 DIAS · Giovani x Bruno · 2027<br>Registre com honestidade. Evolua todos os dias.</div>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// CONFIGURE estes dois valores conforme o arquivo LEIA-ME.md
+const SUPABASE_URL = 'COLE_AQUI_A_URL_DO_PROJETO';
+const SUPABASE_ANON_KEY = 'COLE_AQUI_A_CHAVE_ANON_PUBLICA';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = id => document.getElementById(id);
+const names = ['Giovani','Bruno'];
+let currentUser = null, currentProfile = null, activities = [], weighIns = [], profiles = [];
+const today = new Date().toISOString().slice(0,10);
+$('activityDate').value = today; $('weightDate').value = today;
+
+function msg(id,text,type='notice'){const el=$(id);el.textContent=text;el.classList.remove('hidden','error','success');if(type!=='notice')el.classList.add(type);}
+function hide(id){$(id).classList.add('hidden')}
+function safe(n){return Number(n||0)}
+function fmt(n,d=1){return safe(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function dateBR(s){return s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function startOfChallenge(s){return s>='2027-01-01'&&s<='2027-03-31'}
+function getProfileName(uid){return profiles.find(p=>p.user_id===uid)?.participant||'Participante'}
+function dataFor(name){const p=profiles.find(x=>x.participant===name);return {p,acts:activities.filter(a=>a.user_id===p?.user_id),weights:weighIns.filter(w=>w.user_id===p?.user_id)}}
+function totals(name){
+ const d=dataFor(name), acts=d.acts.filter(a=>startOfChallenge(a.activity_date));
+ const km=acts.filter(a=>['Corrida','Caminhada'].includes(a.activity_type)).reduce((s,a)=>s+safe(a.distance_km),0);
+ const minutes=acts.reduce((s,a)=>s+safe(a.duration_minutes),0);
+ const ws=d.weights.filter(w=>startOfChallenge(w.weigh_date)).sort((a,b)=>a.weigh_date.localeCompare(b.weigh_date));
+ const baseline=ws[0]?.weight_kg, latest=ws.at(-1)?.weight_kg;
+ const lost=baseline!=null&&latest!=null?baseline-latest:null;
+ const pct=baseline&&lost!=null?lost/baseline*100:null;
+ return {km,minutes,baseline,latest,lost,pct,acts,weights:d.weights};
+}
+function categoryWinner(a,b,field,lower=false){
+ if(a[field]==null||b[field]==null)return 'Sem dados suficientes';
+ if(Math.abs(a[field]-b[field])<0.0001)return 'Empate';
+ const aw=lower?a[field]<b[field]:a[field]>b[field];
+ return aw?'Giovani':'Bruno';
+}
+function render(){
+ const t1=totals('Giovani'),t2=totals('Bruno');
+ $('totalKm').innerHTML=fmt(totals(currentProfile.participant).km,2)+' <small>km</small>';
+ $('totalTime').innerHTML=fmt(totals(currentProfile.participant).minutes/60,1)+' <small>h</small>';
+ const mine=totals(currentProfile.participant);
+ $('weightLost').textContent=mine.lost==null?'—':(mine.lost>=0?'+':'')+fmt(mine.lost,1)+' kg';
+ const cats=[
+  {label:'Perda percentual',field:'pct',suffix:'%',format:v=>fmt(v,2)+'%'},
+  {label:'Distância',field:'km',suffix:' km',format:v=>fmt(v,2)+' km'},
+  {label:'Tempo ativo',field:'minutes',suffix:' min',format:v=>fmt(v,0)+' min'}
+ ];
+ const vals={Giovani:{...t1},Bruno:{...t2}};
+ const scores={Giovani:0,Bruno:0}; let categoryHtml='';
+ cats.forEach(c=>{
+  const w=categoryWinner(vals.Giovani,vals.Bruno,c.field);
+  if(w==='Giovani'||w==='Bruno'){scores[w]+=2;scores[w==='Giovani'?'Bruno':'Giovani']+=1}
+  else if(w==='Empate'){scores.Giovani+=1;scores.Bruno+=1}
+  const a=vals.Giovani[c.field],b=vals.Bruno[c.field];
+  categoryHtml+=`<div class="activity"><div><b>${c.label}</b><div class="small muted">Giovani: ${a==null?'—':c.format(a)} · Bruno: ${b==null?'—':c.format(b)}</div></div><b>${w==='Sem dados suficientes'?'—':w}</b></div>`;
+ });
+ $('categoryRanking').innerHTML=categoryHtml;
+ const order=['Giovani','Bruno'].sort((a,b)=>scores[b]-scores[a]);
+ $('overallRanking').innerHTML=order.map((n,i)=>`<div class="rankrow"><div class="medal">${i===0?'🥇':'🥈'}</div><div><b>${n}</b><div class="bar"><span style="width:${Math.max(8,scores[n]/Math.max(1,Math.max(...Object.values(scores)))*100)}%"></span></div></div><b>${scores[n]} pts</b></div>`).join('');
+ $('overallLeader').textContent=scores.Giovani===scores.Bruno?'Empate':`Líder: ${order[0]}`;
+ $('historyList').innerHTML=mine.acts.slice().sort((a,b)=>b.activity_date.localeCompare(a.activity_date)).slice(0,30).map(a=>`<div class="activity"><div><b>${esc(a.activity_type)}</b><div class="small muted">${dateBR(a.activity_date)} · ${esc(a.note||'Sem observação')}</div></div><div style="text-align:right"><b>${a.duration_minutes} min</b><div class="small muted">${a.distance_km?fmt(a.distance_km,2)+' km':''}</div></div></div>`).join('')||'Nenhuma atividade registrada.';
+ $('weightHistory').innerHTML=mine.weights.slice().sort((a,b)=>b.weigh_date.localeCompare(a.weigh_date)).map(w=>`<div class="activity"><span>${dateBR(w.weigh_date)}</span><b>${fmt(w.weight_kg,1)} kg</b></div>`).join('')||'<span class="muted small">Nenhuma pesagem registrada.</span>';
+ $('compareContent').innerHTML=names.map(n=>{const t=totals(n);return `<div class="card" style="margin:8px 0"><b>${n}</b><div class="small muted">Peso inicial: ${t.baseline==null?'—':fmt(t.baseline,1)+' kg'} · Atual: ${t.latest==null?'—':fmt(t.latest,1)+' kg'} · Variação: ${t.lost==null?'—':fmt(t.lost,1)+' kg ('+fmt(t.pct,2)+'%)'}<br>Distância: ${fmt(t.km,2)} km · Tempo: ${fmt(t.minutes/60,1)} h</div></div>`}).join('');
+}
+async function loadAll(){
+ const [p,a,w]=await Promise.all([
+  supabase.from('challenge_profiles').select('*'),
+  supabase.from('challenge_activities').select('*'),
+  supabase.from('challenge_weigh_ins').select('*')
+ ]);
+ if(p.error||a.error||w.error)throw (p.error||a.error||w.error);
+ profiles=p.data||[];activities=a.data||[];weighIns=w.data||[];
+ currentProfile=profiles.find(p=>p.user_id===currentUser.id);
+ if(!currentProfile){$('profileSetup').classList.remove('hidden');return}
+ $('app').classList.remove('hidden');$('auth').classList.add('hidden');render();
+}
+async function ensureProfile(){
+ let {data,error}=await supabase.from('challenge_profiles').select('*').eq('user_id',currentUser.id).maybeSingle();
+ if(error)throw error;
+ if(data){currentProfile=data;return}
+ const choice=prompt('Digite exatamente seu nome de competidor: Giovani ou Bruno');
+ if(!names.includes(choice)){alert('Nome inválido. Entre novamente e escolha Giovani ou Bruno.');return}
+ const ins=await supabase.from('challenge_profiles').insert({user_id:currentUser.id,participant:choice}).select().single();
+ if(ins.error)throw ins.error;currentProfile=ins.data;
+}
+async function boot(session){
+ currentUser=session.user;
+ try{await ensureProfile();if(!currentProfile)return;await loadAll();$('connection').textContent='Sincronizado';}
+ catch(e){msg('authMessage',e.message,'error');}
+}
+$('loginBtn').onclick=async()=>{const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg('authMessage',error.message,'error');else await boot(data.session)};
+$('signupBtn').onclick=async()=>{const {data,error}=await supabase.auth.signUp({email:$('email').value,password:$('password').value});if(error)msg('authMessage',error.message,'error');else if(data.session)await boot(data.session);else msg('authMessage','Conta criada! Se a confirmação por e-mail estiver ativada, confirme o endereço e depois entre.','success')};
+$('saveActivity').onclick=async()=>{
+ const type=$('activityType').value,date=$('activityDate').value,dur=safe($('duration').value),dist=safe($('distance').value);
+ if(!date||!startOfChallenge(date)){msg('registerMessage','A data precisa estar entre 01/01/2027 e 31/03/2027.','error');return}
+ if(dur<=0){msg('registerMessage','Informe a duração em minutos.','error');return}
+ if(['Corrida','Caminhada'].includes(type)&&dist<=0){msg('registerMessage','Para corrida e caminhada, informe a distância em km.','error');return}
+ const {error}=await supabase.from('challenge_activities').insert({user_id:currentUser.id,activity_type:type,activity_date:date,duration_minutes:dur,distance_km:dist||null,note:$('activityNote').value.trim()||null});
+ if(error)msg('registerMessage',error.message,'error');else{$('duration').value='';$('distance').value='';$('activityNote').value='';msg('registerMessage','Atividade registrada!','success');await loadAll()}
+};
+$('saveWeight').onclick=async()=>{
+ const v=safe($('weightValue').value),date=$('weightDate').value;
+ if(v<20||v>400||!date||!startOfChallenge(date)){msg('weightMessage','Informe um peso válido e uma data entre 01/01/2027 e 31/03/2027.','error');return}
+ const {error}=await supabase.from('challenge_weigh_ins').insert({user_id:currentUser.id,weight_kg:v,weigh_date:date});
+ if(error)msg('weightMessage',error.message,'error');else{$('weightValue').value='';msg('weightMessage','Pesagem registrada!','success');await loadAll()}
+};
+$('refreshBtn').onclick=()=>loadAll().catch(e=>alert(e.message));
+$('logoutBtn').onclick=()=>supabase.auth.signOut().then(()=>location.reload());
+$('showRegister').onclick=()=>document.querySelector('[data-tab="register"]').click();
+$('showWeight').onclick=()=>$('weightValue').focus();
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['register','history','compare'].forEach(t=>$('panel-'+t).classList.toggle('hidden',t!==b.dataset.tab))});
+function countdown(){const start=new Date('2027-01-01T00:00:00-03:00'),end=new Date('2027-04-01T00:00:00-03:00'),now=new Date();$('countdown').textContent=now<start?`Faltam ${Math.ceil((start-now)/86400000)} dias para a largada.`:now<end?`Competição em andamento · ${Math.ceil((end-now)/86400000)} dias restantes.`:'Competição encerrada. Confira o resultado final!'}
+countdown();
+supabase.auth.getSession().then(({data})=>{if(data.session)boot(data.session);else $('connection').textContent='Aguardando login'});
+supabase.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser)boot(session);});
+const channel=supabase.channel('challenge-live').on('postgres_changes',{event:'*',schema:'public',table:'challenge_activities'},()=>loadAll()).on('postgres_changes',{event:'*',schema:'public',table:'challenge_weigh_ins'},()=>loadAll()).subscribe();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
