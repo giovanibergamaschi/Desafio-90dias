@@ -103,7 +103,8 @@ footer{text-align:center;color:var(--green);font-size:10px;font-weight:bold;lett
 <section id="page-treinar" class="hidden">
   <div class="section-title">Registrar atividade</div><div class="subtitle">Cada treino conta. Continue evoluindo!</div>
   <label for="participant">Participante</label>
-  <select id="participant"><option value="Giovani">Giovani</option><option value="Bruno">Bruno</option></select>
+  <select id="participant" onchange="rememberCode()"><option value="Giovani">Giovani</option><option value="Bruno">Bruno</option></select>
+  <label for="participantCode">Seu código individual</label><input id="participantCode" type="password" autocomplete="off" placeholder="Digite seu código" />
   <label for="activity">Modalidade</label>
   <select id="activity" onchange="toggleActivityFields()">
     <option value="Corrida">🏃 Corrida</option><option value="Caminhada">🚶 Caminhada</option><option value="Exercícios diversos">💪 Exercícios diversos</option>
@@ -115,7 +116,7 @@ footer{text-align:center;color:var(--green);font-size:10px;font-weight:bold;lett
 
   <div class="section-title" style="font-size:18px;margin-top:32px">Atualizar peso</div><div class="subtitle">A primeira pesagem será sua referência inicial.</div>
   <label for="weightParticipant">Participante</label>
-  <select id="weightParticipant" onchange="updateWeightInfo()"><option value="Giovani">Giovani</option><option value="Bruno">Bruno</option></select>
+  <select id="weightParticipant" onchange="syncWeightCode()"><option value="Giovani">Giovani</option><option value="Bruno">Bruno</option></select>
   <div class="card"><div class="stat-label">PESO CADASTRADO</div><div class="stat-value" id="currentWeight">0,0 kg</div><div class="stat-unit" id="initialWeight">Peso inicial: ainda não cadastrado</div></div>
   <label for="newWeight">Novo peso (kg)</label><input id="newWeight" type="number" min="1" step="0.1" placeholder="Ex.: 76.5">
   <button class="secondary" onclick="saveWeight()">ATUALIZAR PESO</button>
@@ -154,108 +155,43 @@ footer{text-align:center;color:var(--green);font-size:10px;font-weight:bold;lett
 </div>
 
 <script>
-const STORAGE_KEY="desafioFitness_v4";
+const API_URL="https://script.google.com/macros/s/AKfycbwa3R2V4EKoJTWM9PhgzAmS63vNoZBDa-DOIqdJoSb7gEGCi2w1o-mj42UMUyy6sQWC/exec";
+const STORAGE_KEY="desafioFitness_v5";
+const CODE_KEY="desafioFitness_codes";
 function freshData(){return{participants:{Giovani:{initialWeight:0,currentWeight:0,weights:[]},Bruno:{initialWeight:0,currentWeight:0,weights:[]}},workouts:[]};}
-let data;
-try{data=JSON.parse(localStorage.getItem(STORAGE_KEY))||freshData();}catch(e){data=freshData();}
-function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+let data=freshData(), loading=false;
+let savedCodes={};try{savedCodes=JSON.parse(localStorage.getItem(CODE_KEY))||{};}catch(e){}
+function persistCodes(){localStorage.setItem(CODE_KEY,JSON.stringify(savedCodes));}
+function rememberCode(){const n=document.getElementById('participant').value;document.getElementById('participantCode').value=savedCodes[n]||'';}
+function syncWeightCode(){const n=document.getElementById('weightParticipant').value;document.getElementById('participant').value=n;rememberCode();updateWeightInfo();}
 function fmt(value){return Number(value||0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});}
-function getStats(name){
- const workouts=data.workouts.filter(w=>w.participant===name),p=data.participants[name];
- const km=workouts.reduce((sum,w)=>sum+Number(w.distance||0),0),minutes=workouts.reduce((sum,w)=>sum+Number(w.duration||0),0);
- return{name,workouts,km,minutes,initial:p.initialWeight,current:p.currentWeight,lost:p.initialWeight>0?p.initialWeight-p.currentWeight:0};
-}
-function showPage(page){
- document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
- document.getElementById("page-"+page).classList.remove("hidden");
- document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- if(page==="inicio")renderHome();if(page==="ranking")renderRanking("general");if(page==="perfil")renderProfile();if(page==="treinar")updateWeightInfo();
- window.scrollTo({top:0,behavior:"smooth"});
-}
-function renderHome(){
- const all=["Giovani","Bruno"].map(getStats);
- document.getElementById("totalKm").textContent=fmt(all.reduce((a,s)=>a+s.km,0));
- document.getElementById("totalMinutes").textContent=all.reduce((a,s)=>a+s.minutes,0);
- document.getElementById("homeParticipants").innerHTML=all.map(s=>`<div class="card"><div class="person-row"><div><div class="person-name">${s.name}</div><div class="person-detail">${s.minutes} min de atividade • ${fmt(s.lost)} kg de diferença</div></div><div class="pill">${fmt(s.km)} km</div></div></div>`).join("");
-}
-function renderRanking(type,button){
- const list=document.getElementById("rankingList"),stats=["Giovani","Bruno"].map(getStats);
- if(type==="general"){
-  const avg={km:stats.reduce((a,s)=>a+s.km,0)/stats.length,minutes:stats.reduce((a,s)=>a+s.minutes,0)/stats.length,lost:stats.reduce((a,s)=>a+s.lost,0)/stats.length};
-  list.innerHTML=`
-   <div class="card general-card">
-    <div class="stat-label">🏆 MÉDIA GERAL DOS PARTICIPANTES</div>
-    <div class="general-grid">
-     <div class="general-metric"><div class="stat-label">QUILÔMETROS</div><div class="stat-value">${fmt(avg.km)}</div><div class="stat-unit">km / pessoa</div></div>
-     <div class="general-metric"><div class="stat-label">TEMPO ATIVO</div><div class="stat-value">${fmt(avg.minutes)}</div><div class="stat-unit">min / pessoa</div></div>
-     <div class="general-metric"><div class="stat-label">PESO PERDIDO</div><div class="stat-value">${fmt(avg.lost)}</div><div class="stat-unit">kg / pessoa</div></div>
-    </div>
-   </div>
-   <div class="section-title" style="font-size:16px;margin-top:22px">Desempenho individual</div>
-   ${stats.map(s=>`<div class="card"><div class="person-name">${s.name}</div><div class="history-detail">${fmt(s.km)} km • ${s.minutes} min • ${fmt(s.lost)} kg de diferença no peso</div></div>`).join("")}
-   <div class="subtitle" style="margin-top:12px">A média é calculada entre Giovani e Bruno. Os valores individuais continuam disponíveis nas outras categorias.</div>`;
- }else{
-  const value=s=>type==="km"?s.km:type==="minutes"?s.minutes:s.lost;
-  stats.sort((a,b)=>value(b)-value(a));const max=Math.max(...stats.map(s=>Math.max(0,value(s))),0);
-  list.innerHTML=stats.map((s,i)=>`<div class="card"><div class="person-row"><div class="person-row"><div class="rank-number">#${i+1}</div><div><div class="person-name">${s.name}</div><div class="person-detail">${type==="km"?"Quilômetros":type==="minutes"?"Tempo ativo":"Peso perdido"}</div></div></div><strong>${type==="km"?fmt(s.km)+" km":type==="minutes"?s.minutes+" min":fmt(s.lost)+" kg"}</strong></div><div class="bar"><div class="bar-fill" style="width:${max>0?Math.max(0,value(s))/max*100:0}%"></div></div></div>`).join("");
- }
- document.querySelectorAll("#page-ranking .tab").forEach((b,i)=>b.classList.toggle("active",["general","km","minutes","weight"][i]===type));
-}
-function toggleActivityFields(){
- const exercise=document.getElementById("activity").value==="Exercícios diversos";
- document.getElementById("distanceField").classList.toggle("hidden",exercise);
- document.getElementById("descriptionField").classList.toggle("hidden",!exercise);
-}
-function saveWorkout(){
- const participant=document.getElementById("participant").value,activity=document.getElementById("activity").value;
- const duration=Number(document.getElementById("duration").value),distance=activity==="Exercícios diversos"?0:Number(document.getElementById("distance").value);
- const description=document.getElementById("description").value.trim();
- if(!Number.isFinite(duration)||duration<=0){alert("Informe uma duração válida.");return;}
- if(activity!=="Exercícios diversos"&&(!Number.isFinite(distance)||distance<=0)){alert("Informe uma distância válida.");return;}
- if(activity==="Exercícios diversos"&&!description){alert("Descreva o exercício realizado.");return;}
- const workout={id:Date.now(),participant,activity,distance,duration,description:activity==="Exercícios diversos"?description:activity,date:new Date().toISOString()};
- data.workouts.unshift(workout);persist();renderHome();
- showModal({title:"TREINO REGISTRADO!",message:"Mandou bem! Mais um passo rumo ao seu objetivo.",icon:"✓",success:"+ TREINO CONCLUÍDO",rows:[["Participante",participant],["Atividade",activity],...(distance>0?[["Distância",fmt(distance)+" km"]]:[["Exercício",description]]),["Duração",duration+" minutos"]]});
- document.getElementById("distance").value="";document.getElementById("duration").value="";document.getElementById("description").value="";
-}
-function updateWeightInfo(){
- const p=data.participants[document.getElementById("weightParticipant").value];
- document.getElementById("currentWeight").textContent=fmt(p.currentWeight)+" kg";
- document.getElementById("initialWeight").textContent=p.initialWeight>0?"Peso inicial: "+fmt(p.initialWeight)+" kg":"Peso inicial: ainda não cadastrado";
-}
-function saveWeight(){
- const name=document.getElementById("weightParticipant").value,value=Number(document.getElementById("newWeight").value);
- if(!Number.isFinite(value)||value<=0){alert("Informe um peso válido.");return;}
- const p=data.participants[name],first=p.initialWeight===0;
- if(first)p.initialWeight=value;p.currentWeight=value;p.weights.unshift({value,date:new Date().toISOString()});
- persist();updateWeightInfo();renderHome();
- showModal({title:"PESO ATUALIZADO!",message:first?"Sua primeira pesagem foi cadastrada e será sua referência inicial.":"Sua nova pesagem foi registrada. O peso inicial foi preservado.",icon:"⚖",success:"PESAGEM SALVA",rows:[["Participante",name],["Peso atual",fmt(value)+" kg"],["Peso inicial",fmt(p.initialWeight)+" kg"],["Diferença",fmt(p.initialWeight-value)+" kg"]]});
- document.getElementById("newWeight").value="";
-}
-function renderProfile(){
- const name=document.getElementById("profileParticipant").value,s=getStats(name);
- document.getElementById("profileWeight").textContent=fmt(s.lost)+" kg";
- document.getElementById("profileKm").textContent=fmt(s.km);
- document.getElementById("profileMinutes").textContent=s.minutes;
- document.getElementById("profileInitial").textContent=fmt(s.initial)+" kg";
- document.getElementById("profileCurrent").textContent=fmt(s.current)+" kg";
- document.getElementById("profileDifference").textContent=fmt(s.lost)+" kg";
- document.getElementById("profileHistory").innerHTML=s.workouts.length?s.workouts.map(w=>`<div class="history-item"><div><div class="history-name">${w.activity==="Exercícios diversos"?w.description:w.activity}</div><div class="history-detail">${new Date(w.date).toLocaleDateString("pt-BR")} • ${w.duration} min${w.distance>0?" • "+fmt(w.distance)+" km":""}</div></div><div class="pill">Concluído</div></div>`).join(""):`<div class="empty"><div class="symbol">🏃</div>Nenhuma atividade registrada ainda.</div>`;
- const weights=data.participants[name].weights;
- document.getElementById("weightHistory").innerHTML=weights.length?weights.map(w=>`<div class="history-item"><div class="history-detail">${new Date(w.date).toLocaleDateString("pt-BR")}</div><strong>${fmt(w.value)} kg</strong></div>`).join(""):`<div class="empty">Nenhuma pesagem registrada ainda.</div>`;
-}
-function showModal(config){
- document.getElementById("modalIcon").textContent=config.icon;
- document.getElementById("modalTitle").textContent=config.title;
- document.getElementById("modalMessage").textContent=config.message;
- document.getElementById("modalSuccess").textContent=config.success;
- document.getElementById("modalInfo").innerHTML=config.rows.map(row=>`<div class="modal-line"><span>${row[0]}</span><strong>${row[1]}</strong></div>`).join("");
- document.getElementById("modal").classList.remove("hidden");document.body.style.overflow="hidden";
-}
-function closeModal(){document.getElementById("modal").classList.add("hidden");document.body.style.overflow="";renderHome();}
-function closeModalOutside(event){if(event.target.id==="modal")closeModal();}
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("modal").classList.contains("hidden"))closeModal();});
-toggleActivityFields();renderHome();updateWeightInfo();
+function jsonp(url){return new Promise((resolve,reject)=>{const cb='cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);const script=document.createElement('script');const timer=setTimeout(()=>{cleanup();reject(new Error('Tempo esgotado ao consultar a planilha.'));},15000);function cleanup(){clearTimeout(timer);delete window[cb];script.remove();}window[cb]=data=>{cleanup();resolve(data);};script.onerror=()=>{cleanup();reject(new Error('Não foi possível acessar a API.'));};script.src=url+(url.includes('?')?'&':'?')+'callback='+cb+'&_='+Date.now();document.body.appendChild(script);});}
+function parseDate(v){const d=new Date(v);return isNaN(d)?new Date():d;}
+function normalizeRemote(raw){const next=freshData();(raw.treinos||[]).forEach(w=>{const name=String(w.Participante||'');if(!next.participants[name])return;next.workouts.push({id:w.ID||Math.random(),participant:name,activity:w.Modalidade||'Exercícios diversos',distance:Number(w.Distancia_km||0),duration:Number(w.Duracao_min||0),description:w.Descricao||w.Modalidade||'',date:parseDate(w.Data).toISOString()});});
+ const allWeights=(raw.pesos||[]).filter(w=>next.participants[String(w.Participante||'')]).map(w=>({participant:String(w.Participante),value:Number(w.Peso_kg||0),date:parseDate(w.Data).toISOString()})).sort((a,b)=>new Date(a.date)-new Date(b.date));
+ allWeights.forEach(w=>{const p=next.participants[w.participant];p.weights.unshift({value:w.value,date:w.date});if(!p.initialWeight)p.initialWeight=w.value;p.currentWeight=w.value;});
+ next.workouts.sort((a,b)=>new Date(b.date)-new Date(a.date));return next;}
+async function refreshData(silent=true){try{const remote=await jsonp(API_URL);if(!remote||remote.sucesso!==true)throw new Error('A API não retornou os dados esperados.');data=normalizeRemote(remote);renderAll();return true;}catch(e){if(!silent)alert('Não foi possível sincronizar: '+e.message);return false;}}
+async function sendRecord(payload){const before=payload.acao==='treino'?data.workouts.length:data.participants[payload.nome]?.weights.length||0;
+ await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});
+ await new Promise(r=>setTimeout(r,1400));await refreshData(false);
+ const after=payload.acao==='treino'?data.workouts.length:data.participants[payload.nome]?.weights.length||0;
+ if(after<=before)throw new Error('Não consegui confirmar o registro na planilha. Confira seu código e tente novamente.');}
+function getStats(name){const workouts=data.workouts.filter(w=>w.participant===name),p=data.participants[name];const km=workouts.reduce((sum,w)=>sum+Number(w.distance||0),0),minutes=workouts.reduce((sum,w)=>sum+Number(w.duration||0),0);return{name,workouts,km,minutes,initial:p.initialWeight,current:p.currentWeight,lost:p.initialWeight>0?p.initialWeight-p.currentWeight:0};}
+function renderAll(){renderHome();renderRanking();renderProfile();updateWeightInfo();}
+function showPage(page){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+page).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='inicio')renderHome();if(page==='ranking')renderRanking('general');if(page==='perfil')renderProfile();if(page==='treinar'){updateWeightInfo();rememberCode();}window.scrollTo({top:0,behavior:'smooth'});refreshData(true);}
+function renderHome(){const all=['Giovani','Bruno'].map(getStats);document.getElementById('totalKm').textContent=fmt(all.reduce((a,s)=>a+s.km,0));document.getElementById('totalMinutes').textContent=all.reduce((a,s)=>a+s.minutes,0);document.getElementById('homeParticipants').innerHTML=all.map(s=>`<div class="card"><div class="person-row"><div><div class="person-name">${s.name}</div><div class="person-detail">${s.minutes} min de atividade • ${fmt(s.lost)} kg de diferença</div></div><div class="pill">${fmt(s.km)} km</div></div></div>`).join('');}
+function renderRanking(type='general'){const list=document.getElementById('rankingList'),stats=['Giovani','Bruno'].map(getStats);if(type==='general'){const avg={km:stats.reduce((a,s)=>a+s.km,0)/2,minutes:stats.reduce((a,s)=>a+s.minutes,0)/2,lost:stats.reduce((a,s)=>a+s.lost,0)/2};list.innerHTML=`<div class="card general-card"><div class="stat-label">🏆 MÉDIA GERAL DOS PARTICIPANTES</div><div class="general-grid"><div class="general-metric"><div class="stat-label">QUILÔMETROS</div><div class="stat-value">${fmt(avg.km)}</div><div class="stat-unit">km / pessoa</div></div><div class="general-metric"><div class="stat-label">TEMPO ATIVO</div><div class="stat-value">${fmt(avg.minutes)}</div><div class="stat-unit">min / pessoa</div></div><div class="general-metric"><div class="stat-label">PESO PERDIDO</div><div class="stat-value">${fmt(avg.lost)}</div><div class="stat-unit">kg / pessoa</div></div></div></div><div class="section-title" style="font-size:16px;margin-top:22px">Desempenho individual</div>${stats.map(s=>`<div class="card"><div class="person-name">${s.name}</div><div class="history-detail">${fmt(s.km)} km • ${s.minutes} min • ${fmt(s.lost)} kg de diferença no peso</div></div>`).join('')}<div class="subtitle" style="margin-top:12px">A média é calculada entre Giovani e Bruno.</div>`;}else{const value=s=>type==='km'?s.km:type==='minutes'?s.minutes:s.lost;stats.sort((a,b)=>value(b)-value(a));const max=Math.max(...stats.map(s=>Math.max(0,value(s))),0);list.innerHTML=stats.map((s,i)=>`<div class="card"><div class="person-row"><div class="person-row"><div class="rank-number">#${i+1}</div><div><div class="person-name">${s.name}</div><div class="person-detail">${type==='km'?'Quilômetros':type==='minutes'?'Tempo ativo':'Peso perdido'}</div></div></div><strong>${type==='km'?fmt(s.km)+' km':type==='minutes'?s.minutes+' min':fmt(s.lost)+' kg'}</strong></div><div class="bar"><div class="bar-fill" style="width:${max>0?Math.max(0,value(s))/max*100:0}%"></div></div></div>`).join('');}document.querySelectorAll('#page-ranking .tab').forEach((b,i)=>b.classList.toggle('active',['general','km','minutes','weight'][i]===type));}
+function toggleActivityFields(){const exercise=document.getElementById('activity').value==='Exercícios diversos';document.getElementById('distanceField').classList.toggle('hidden',exercise);document.getElementById('descriptionField').classList.toggle('hidden',!exercise);}
+async function saveWorkout(){if(loading)return;const participant=document.getElementById('participant').value,code=document.getElementById('participantCode').value.trim(),activity=document.getElementById('activity').value,duration=Number(document.getElementById('duration').value),distance=activity==='Exercícios diversos'?0:Number(document.getElementById('distance').value),description=document.getElementById('description').value.trim();if(!code){alert('Digite seu código individual.');return;}if(!Number.isFinite(duration)||duration<=0){alert('Informe uma duração válida.');return;}if(activity!=='Exercícios diversos'&&(!Number.isFinite(distance)||distance<=0)){alert('Informe uma distância válida.');return;}if(activity==='Exercícios diversos'&&!description){alert('Descreva o exercício realizado.');return;}savedCodes[participant]=code;persistCodes();loading=true;try{await sendRecord({acao:'treino',codigo:code,modalidade:activity,distancia:distance,duracao:duration,descricao:description});showModal({title:'TREINO REGISTRADO!',message:'Mandou bem! Mais um passo rumo ao seu objetivo.',icon:'✓',success:'+ TREINO CONCLUÍDO',rows:[['Participante',participant],['Atividade',activity],...(distance>0?[['Distância',fmt(distance)+' km']]:[['Exercício',description]]),['Duração',duration+' minutos']]});document.getElementById('distance').value='';document.getElementById('duration').value='';document.getElementById('description').value='';}catch(e){alert(e.message);}finally{loading=false;}}
+function updateWeightInfo(){const p=data.participants[document.getElementById('weightParticipant').value];document.getElementById('currentWeight').textContent=fmt(p.currentWeight)+' kg';document.getElementById('initialWeight').textContent=p.initialWeight>0?'Peso inicial: '+fmt(p.initialWeight)+' kg':'Peso inicial: ainda não cadastrado';}
+async function saveWeight(){if(loading)return;const name=document.getElementById('weightParticipant').value,code=document.getElementById('participantCode').value.trim(),value=Number(document.getElementById('newWeight').value);if(!code){alert('Digite seu código individual no campo acima, na seção de treino.');return;}if(!Number.isFinite(value)||value<=0){alert('Informe um peso válido.');return;}const first=data.participants[name].initialWeight===0;savedCodes[name]=code;persistCodes();loading=true;try{await sendRecord({acao:'peso',codigo:code,peso:value,nome:name});showModal({title:'PESO ATUALIZADO!',message:first?'Sua primeira pesagem foi cadastrada e será sua referência inicial.':'Sua nova pesagem foi registrada. O peso inicial foi preservado.',icon:'⚖',success:'PESAGEM SALVA',rows:[['Participante',name],['Peso atual',fmt(value)+' kg'],['Peso inicial',fmt(data.participants[name].initialWeight)+' kg'],['Diferença',fmt(data.participants[name].initialWeight-value)+' kg']]});document.getElementById('newWeight').value='';}catch(e){alert(e.message);}finally{loading=false;}}
+function renderProfile(){const name=document.getElementById('profileParticipant').value,s=getStats(name);document.getElementById('profileWeight').textContent=fmt(s.lost)+' kg';document.getElementById('profileKm').textContent=fmt(s.km);document.getElementById('profileMinutes').textContent=s.minutes;document.getElementById('profileInitial').textContent=fmt(s.initial)+' kg';document.getElementById('profileCurrent').textContent=fmt(s.current)+' kg';document.getElementById('profileDifference').textContent=fmt(s.lost)+' kg';document.getElementById('profileHistory').innerHTML=s.workouts.length?s.workouts.map(w=>`<div class="history-item"><div><div class="history-name">${w.activity==='Exercícios diversos'?w.description:w.activity}</div><div class="history-detail">${parseDate(w.date).toLocaleDateString('pt-BR')} • ${w.duration} min${w.distance>0?' • '+fmt(w.distance)+' km':''}</div></div><div class="pill">Concluído</div></div>`).join(''):`<div class="empty"><div class="symbol">🏃</div>Nenhuma atividade registrada ainda.</div>`;const weights=data.participants[name].weights;document.getElementById('weightHistory').innerHTML=weights.length?weights.map(w=>`<div class="history-item"><div class="history-detail">${parseDate(w.date).toLocaleDateString('pt-BR')}</div><strong>${fmt(w.value)} kg</strong></div>`).join(''):`<div class="empty">Nenhuma pesagem registrada ainda.</div>`;}
+function showModal(config){document.getElementById('modalIcon').textContent=config.icon;document.getElementById('modalTitle').textContent=config.title;document.getElementById('modalMessage').textContent=config.message;document.getElementById('modalSuccess').textContent=config.success;document.getElementById('modalInfo').innerHTML=config.rows.map(row=>`<div class="modal-line"><span>${row[0]}</span><strong>${row[1]}</strong></div>`).join('');document.getElementById('modal').classList.remove('hidden');document.body.style.overflow='hidden';}
+function closeModal(){document.getElementById('modal').classList.add('hidden');document.body.style.overflow='';renderHome();}
+function closeModalOutside(event){if(event.target.id==='modal')closeModal();}
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.getElementById('modal').classList.contains('hidden'))closeModal();});
+toggleActivityFields();rememberCode();renderAll();refreshData(false);setInterval(()=>refreshData(true),30000);
 </script>
 </body>
 </html>
