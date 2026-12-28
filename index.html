@@ -6,390 +6,413 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101114">
 <title>Desafio 90 Dias</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{
---bg:#101114;--card:#1b1d22;--card2:#25282e;
---gold:#f5c542;--text:#f5f5f5;--muted:#999da7;
---green:#39c98a;--red:#ff6868;
-}
+:root{--bg:#101114;--panel:#191b20;--panel2:#20232a;--gold:#e7b84d;--gold2:#f5d47e;--muted:#9297a2;--line:#30333b;--green:#45c58a;--red:#ed7777}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+body{margin:0;background:var(--bg);color:#f5f5f5;font-family:Arial,Helvetica,sans-serif}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-header{padding:20px 17px;border-bottom:1px solid #303238;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:20px;font-weight:900;letter-spacing:1px}
+.wrap{max-width:1100px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 22px}
+.logo{font-size:21px;font-weight:900;letter-spacing:1px}
 .logo span{color:var(--gold)}
-.small{font-size:12px;color:var(--muted)}
-.container{max-width:950px;margin:auto;padding:20px 16px 90px}
-.login{max-width:430px;margin:8vh auto;padding:20px}
-.login .card{padding:24px}
-.card{background:var(--card);border:1px solid #303238;border-radius:16px;padding:17px;margin-bottom:14px}
-.card h3{font-size:15px;margin:0 0 15px}
-.welcome{margin:10px 0 22px}
-.welcome h1{font-size:25px;margin:0 0 7px}
-.welcome p{color:var(--muted);margin:0}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;background:#17191d;position:sticky;top:0;z-index:5}
-.tabs button{border:0;border-radius:10px;padding:11px 15px;background:#292c32;color:#bbb;white-space:nowrap}
-.tabs button.active{background:var(--gold);color:#171717;font-weight:bold}
-.page{display:none}.page.active{display:block}
-.btn{border:0;border-radius:10px;padding:12px 15px;background:var(--gold);color:#171717;font-weight:bold}
-.btn.secondary{background:#30333a;color:white}
-.btn.danger{background:#492929;color:#ffaaaa}
-.login .btn{width:100%;margin-top:8px}
-.field{margin-bottom:13px}
-.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}
-.field input,.field select,.field textarea{width:100%;padding:13px;border-radius:10px;border:1px solid #383b43;background:#25282e;color:white;outline:none}
-.field textarea{min-height:75px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:var(--card2);padding:15px;border-radius:13px}
-.stat small{display:block;color:var(--muted);margin-bottom:8px}
-.stat strong{font-size:23px}
-.stat em{font-size:11px;color:var(--muted);font-style:normal}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tag{font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:15px}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:25px}
+h2{font-size:18px}
+h3{font-size:15px}
+.muted{color:var(--muted)}
 .gold{color:var(--gold)}
-.pill{font-size:11px;padding:5px 8px;border-radius:20px;background:#30333a;color:#ccc}
-.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #303238}
-.item:last-child{border:0}
-.rank{width:30px;height:30px;border-radius:9px;background:#30333a;display:grid;place-items:center;color:var(--gold);font-weight:bold}
-.empty{text-align:center;color:var(--muted);padding:24px 5px}
-.progress{height:8px;background:#34373e;border-radius:20px;overflow:hidden}
-.progress div{height:100%;background:var(--gold)}
-.notice{background:#292719;border:1px solid #5b4b20;color:#e8d48a;border-radius:12px;padding:12px;font-size:12px;margin-bottom:15px}
-footer{text-align:center;color:#777;font-size:11px;padding:22px}
-.link{color:var(--gold);text-decoration:underline;cursor:pointer;font-size:13px}
+.small{font-size:12px}
+input,select,textarea{width:100%;padding:13px;background:#111318;border:1px solid var(--line);border-radius:10px;color:white;margin:6px 0 13px}
+textarea{min-height:75px;resize:vertical}
+label{font-size:12px;color:#c5c7cd}
+.btn{border:0;border-radius:10px;padding:12px 16px;background:var(--gold);color:#17130a;font-weight:800}
+.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:white}
+.btn.danger{background:#49282b;color:#ffd5d5}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.auth{max-width:440px;margin:6vh auto}
+.auth .logo{font-size:27px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 16px}
+.tab{white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:#ddd;padding:11px 14px;border-radius:10px}
+.tab.active{background:var(--gold);color:#17130a;font-weight:bold;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--panel2);border-radius:12px;padding:15px}
+.stat strong{display:block;font-size:25px;color:var(--gold);margin:8px 0}
+.stat span{font-size:11px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rankrow{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.rankrow:last-child{border:0}
+.place{font-size:20px;color:var(--gold);font-weight:900}
+.value{font-weight:800;text-align:right}
+.pill{font-size:11px;border-radius:30px;padding:5px 9px;background:#292b31;color:var(--gold)}
+.notice{padding:12px;border-radius:10px;background:#252219;color:#e9d49b;font-size:13px;margin-bottom:12px}
+.success{color:var(--green)}.error{color:var(--red)}
 .hidden{display:none!important}
-@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}}
+footer{text-align:center;padding:30px 10px;color:#737783;font-size:12px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.item{padding:13px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.itemtop{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.wrap{padding:14px}.logo{font-size:18px}}
 </style>
 </head>
 <body>
-
-<div id="loginScreen" class="login">
-  <div class="logo">DESAFIO <span>90 DIAS</span></div>
-  <p class="small">01 JAN — 31 MAR 2027</p>
-  <div class="card">
-    <h1 id="authTitle">Bem-vindo!</h1>
-    <p class="small" id="authSubtitle">Entre na sua conta para acompanhar sua evolução.</p>
-    <form id="authForm">
-      <div class="field hidden" id="nameField">
-        <label>Nome do participante</label>
-        <input id="nameInput" maxlength="40" placeholder="Seu nome">
-      </div>
-      <div class="field">
-        <label>E-mail</label>
-        <input id="emailInput" type="email" required placeholder="seu@email.com">
-      </div>
-      <div class="field">
-        <label>Senha</label>
-        <input id="passwordInput" type="password" required minlength="4" placeholder="Sua senha">
-      </div>
-      <button class="btn" id="authButton" type="submit">Entrar</button>
-    </form>
-    <p style="text-align:center;margin-top:18px">
-      <span class="small" id="switchText">Ainda não tem cadastro?</span>
-      <span class="link" id="switchAuth"> Criar conta</span>
-    </p>
-    <p class="small" style="margin-top:20px">Versão de demonstração: os dados ficam salvos neste navegador.</p>
-  </div>
-</div>
-
-<div id="app" class="hidden">
+<div class="wrap">
 <header>
   <div>
     <div class="logo">DESAFIO <span>90 DIAS</span></div>
-    <div class="small">01 JAN — 31 MAR 2027</div>
+    <div class="tag">01 JAN — 31 MAR 2027</div>
   </div>
-  <button class="btn secondary" onclick="logout()">Sair ↗</button>
+  <button id="logoutBtn" class="btn secondary hidden">Sair</button>
 </header>
 
-<nav class="tabs">
-  <button class="active" onclick="showPage('home',this)">Início</button>
-  <button onclick="showPage('register',this)">Registrar</button>
-  <button onclick="showPage('history',this)">Histórico</button>
-  <button onclick="showPage('ranking',this)">Ranking</button>
-</nav>
-
-<main class="container">
-
-<section id="home" class="page active">
-  <div class="welcome">
-    <div class="small">OLÁ, PARTICIPANTE 👋</div>
-    <h1 id="hello">Olá!</h1>
-    <p>Sua evolução começa com uma escolha diária.</p>
+<section id="authView" class="auth card">
+  <div class="logo">DESAFIO <span>90 DIAS</span></div>
+  <p class="muted">Sua evolução. Sua disciplina. Seu desafio.</p>
+  <div id="authNotice" class="notice hidden"></div>
+  <div id="loginFields">
+    <label>E-mail</label>
+    <input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com">
+    <label>Senha</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha">
+    <button id="loginBtn" class="btn" style="width:100%">ENTRAR</button>
+    <p class="small muted" style="text-align:center;margin:16px 0 0">Ainda não tem conta?
+      <a href="#" id="showRegister" class="gold">Criar cadastro</a>
+    </p>
   </div>
-  <div class="notice">🏆 90 dias para superar seus limites. Cada treino conta!</div>
-  <div class="stats">
-    <div class="stat"><small>⚖️ Peso atual</small><strong id="homeWeight">--</strong><em>kg</em></div>
-    <div class="stat"><small>📉 Peso perdido</small><strong id="homeLoss">--</strong><em id="homePercent">--</em></div>
-    <div class="stat"><small>🏃 Distância</small><strong id="homeKm">0</strong><em>quilômetros</em></div>
-    <div class="stat"><small>⏱️ Tempo ativo</small><strong id="homeTime">0h</strong><em>horas acumuladas</em></div>
-  </div>
-  <div class="card" style="margin-top:15px">
-    <div class="row"><h3>Minha posição geral</h3><span class="pill" id="homePosition">--</span></div>
-    <div class="row">
-      <div><div class="small">PONTUAÇÃO</div><strong class="gold" style="font-size:32px" id="homePoints">0</strong><span class="small"> pontos</span></div>
-      <div style="text-align:right"><div class="small">TREINOS</div><strong style="font-size:25px" id="homeActivities">0</strong></div>
-    </div>
-  </div>
-  <div class="card"><h3>Últimas atividades</h3><div id="recentActivities"></div></div>
-  <div class="card">
-    <h3>Minha consistência</h3>
-    <div class="row"><span class="small">Atividades registradas</span><strong id="consistency">0</strong></div>
-    <div class="progress" style="margin-top:10px"><div id="consistencyBar" style="width:0%"></div></div>
+  <div id="registerFields" class="hidden">
+    <label>Seu nome</label>
+    <input id="registerName" placeholder="Nome completo">
+    <label>E-mail</label>
+    <input id="registerEmail" type="email" autocomplete="email" placeholder="seu@email.com">
+    <label>Senha (mínimo 6 caracteres)</label>
+    <input id="registerPassword" type="password" autocomplete="new-password" placeholder="Crie uma senha">
+    <label>Participante</label>
+    <select id="registerParticipant">
+      <option value="">Escolha seu participante</option>
+      <option value="Giovani">Giovani</option>
+      <option value="Bruno">Bruno</option>
+    </select>
+    <button id="registerBtn" class="btn" style="width:100%">CRIAR MINHA CONTA</button>
+    <p class="small muted" style="text-align:center;margin:16px 0 0">
+      Já tem cadastro? <a href="#" id="showLogin" class="gold">Voltar ao login</a>
+    </p>
   </div>
 </section>
 
-<section id="register" class="page">
-  <div class="welcome"><h1>Registrar evolução</h1><p>Registre suas atividades e pesagens.</p></div>
+<section id="profileView" class="card hidden">
+  <h2>Finalize seu cadastro</h2>
+  <p class="muted">Escolha qual participante você representa no desafio.</p>
+  <label>Participante</label>
+  <select id="profileParticipant">
+    <option value="">Selecione</option>
+    <option value="Giovani">Giovani</option>
+    <option value="Bruno">Bruno</option>
+  </select>
+  <button id="saveProfileBtn" class="btn">CONFIRMAR PARTICIPANTE</button>
+  <p class="small muted">Cada participante só pode ser vinculado a uma conta.</p>
+</section>
+
+<main id="appView" class="hidden">
   <div class="card">
-    <h3>🏋️ Nova atividade</h3>
-    <form id="activityForm">
-      <div class="field"><label>Modalidade</label>
-        <select id="type">
+    <div class="muted small">BEM-VINDO AO DESAFIO</div>
+    <h1 id="welcomeName" style="margin:7px 0">Olá!</h1>
+    <span class="pill">PARTICIPANTE OFICIAL</span>
+    <p class="muted small" style="margin:12px 0 0">Seus registros são sincronizados com o outro participante.</p>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="home">Início</button>
+    <button class="tab" data-tab="register">Registrar</button>
+    <button class="tab" data-tab="history">Histórico</button>
+    <button class="tab" data-tab="ranking">Ranking</button>
+  </nav>
+
+  <section id="tab-home">
+    <div class="grid">
+      <div class="stat"><span>ATIVIDADES</span><strong id="statActivities">0</strong><span>registradas</span></div>
+      <div class="stat"><span>DISTÂNCIA</span><strong id="statDistance">0</strong><span>quilômetros</span></div>
+      <div class="stat"><span>TEMPO ATIVO</span><strong id="statTime">0h</strong><span>horas acumuladas</span></div>
+      <div class="stat"><span>PERDA DE PESO</span><strong id="statWeight">0%</strong><span>desde o peso inicial</span></div>
+    </div>
+    <div class="card" style="margin-top:15px">
+      <h2>Minha evolução</h2>
+      <div id="homeSummary" class="muted small">Carregando seus dados...</div>
+    </div>
+    <div class="card">
+      <h2>Últimas atividades</h2>
+      <div id="recentActivities" class="muted small">Nenhuma atividade registrada.</div>
+    </div>
+  </section>
+
+  <section id="tab-register" class="hidden">
+    <div class="two">
+      <div class="card">
+        <h2>Registrar atividade</h2>
+        <label>Modalidade</label>
+        <select id="activityType">
           <option>Corrida</option><option>Caminhada</option><option>Musculação</option>
-          <option>Exercícios livres</option><option>Futebol</option><option>Esportes diversos</option><option>Outros</option>
+          <option>Exercícios livres</option><option>Futebol</option>
+          <option>Esportes diversos</option><option>Outros</option>
         </select>
+        <label>Data da atividade</label>
+        <input id="activityDate" type="date" min="2027-01-01" max="2027-03-31">
+        <label>Duração (minutos)</label>
+        <input id="activityDuration" type="number" min="1" max="1440" placeholder="Ex.: 45">
+        <div id="distanceGroup">
+          <label>Distância em km (corrida/caminhada)</label>
+          <input id="activityDistance" type="number" min="0.01" step="0.01" placeholder="Ex.: 5.20">
+        </div>
+        <label>Observações (opcional)</label>
+        <textarea id="activityNote" placeholder="Como foi o treino?"></textarea>
+        <button id="saveActivityBtn" class="btn">SALVAR ATIVIDADE</button>
       </div>
-      <div class="two">
-        <div class="field"><label>Data</label><input type="date" id="activityDate" min="2027-01-01" max="2027-03-31" required></div>
-        <div class="field"><label>Duração (minutos)</label><input type="number" id="duration" min="1" max="1440" required placeholder="Ex.: 40"></div>
+      <div class="card">
+        <h2>Registrar peso</h2>
+        <div class="notice">O peso inicial deve ser registrado entre 27 e 31 de dezembro de 2026. Os próximos registros podem ser feitos durante o desafio.</div>
+        <label>Data da pesagem</label>
+        <input id="weightDate" type="date" min="2026-12-27" max="2027-03-31">
+        <label>Peso (kg)</label>
+        <input id="weightValue" type="number" min="20" max="400" step="0.01" placeholder="Ex.: 78.00">
+        <button id="saveWeightBtn" class="btn">SALVAR PESO</button>
+        <hr>
+        <p class="small muted">A porcentagem de perda é calculada com o primeiro registro feito no período inicial e a pesagem mais recente.</p>
       </div>
-      <div class="field" id="distanceField"><label>Distância em km</label><input type="number" id="distance" min="0.01" step="0.01" placeholder="Ex.: 5.2"></div>
-      <div class="field"><label>Observações</label><textarea id="note" placeholder="Como foi seu treino?"></textarea></div>
-      <button class="btn" type="submit" style="width:100%">Salvar atividade</button>
-    </form>
-  </div>
-  <div class="card">
-    <h3>⚖️ Registrar peso</h3>
-    <form id="weightForm">
-      <div class="two">
-        <div class="field"><label>Peso (kg)</label><input type="number" id="weight" min="20" max="400" step="0.01" required placeholder="Ex.: 78"></div>
-        <div class="field"><label>Data</label><input type="date" id="weightDate" min="2026-12-27" max="2027-03-31" required></div>
-      </div>
-      <button class="btn" type="submit" style="width:100%">Salvar peso</button>
-    </form>
-  </div>
-</section>
-
-<section id="history" class="page">
-  <div class="welcome"><h1>Meu histórico</h1><p>Suas atividades e pesagens.</p></div>
-  <div class="card"><h3>Atividades registradas</h3><div id="historyActivities"></div></div>
-  <div class="card"><h3>Histórico de peso</h3><div id="historyWeights"></div></div>
-</section>
-
-<section id="ranking" class="page">
-  <div class="welcome"><h1>🏆 Classificação</h1><p>Acompanhe a disputa dos 90 dias.</p></div>
-  <div class="notice">O ranking considera todos os participantes cadastrados neste navegador.</div>
-  <div class="card"><h3>Ranking geral</h3><p class="small">Peso perdido (%), distância e tempo ativo.</p><div id="generalRanking"></div></div>
-  <div class="card"><h3>📉 Perda de peso</h3><div id="weightRanking"></div></div>
-  <div class="card"><h3>🏃 Distância acumulada</h3><div id="distanceRanking"></div></div>
-  <div class="card"><h3>⏱️ Tempo ativo</h3><div id="timeRanking"></div></div>
-  <div class="card">
-    <h3>Modalidades</h3>
-    <div class="field"><label>Escolha a modalidade</label>
-      <select id="modality" onchange="renderModality()">
-        <option>Corrida</option><option>Caminhada</option><option>Musculação</option>
-        <option>Exercícios livres</option><option>Futebol</option><option>Esportes diversos</option><option>Outros</option>
-      </select>
     </div>
-    <div id="modalityRanking"></div>
-  </div>
-</section>
+  </section>
 
-<footer>Desenvolvido por Giovani Bergamaschi</footer>
+  <section id="tab-history" class="hidden">
+    <div class="card">
+      <h2>Meu histórico de atividades</h2>
+      <div id="historyActivities">Carregando...</div>
+    </div>
+    <div class="card">
+      <h2>Meu histórico de peso</h2>
+      <div id="historyWeights">Carregando...</div>
+    </div>
+  </section>
+
+  <section id="tab-ranking" class="hidden">
+    <div class="card">
+      <h2>Ranking geral</h2>
+      <p class="small muted">2 pontos para o primeiro, 1 para o segundo. Em caso de empate, 1 ponto para cada.</p>
+      <div id="generalRanking">Carregando...</div>
+    </div>
+    <div class="two">
+      <div class="card"><h2>Perda de peso (%)</h2><div id="weightRanking"></div></div>
+      <div class="card"><h2>Distância (km)</h2><div id="distanceRanking"></div></div>
+      <div class="card"><h2>Tempo ativo</h2><div id="timeRanking"></div></div>
+      <div class="card"><h2>Modalidades</h2><div id="modalityRanking"></div></div>
+    </div>
+  </section>
 </main>
+
+<div id="globalMessage" class="small" role="status"></div>
+<footer>Desenvolvido por Giovani Bergamaschi</footer>
 </div>
 
 <script>
-const DB_KEY="desafio90_local_v2";
-const SESSION_KEY="desafio90_session_v2";
-const participants=()=>Object.values(db.users);
-let db=JSON.parse(localStorage.getItem(DB_KEY)||"null")||{users:{}};
-let currentEmail=localStorage.getItem(SESSION_KEY)||null;
-let authMode="login";
+const SUPABASE_URL = "https://ijvgxyehwkzuukrcjdic.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sZZys0Wc4vMjbNyyf8G7zQ_Oggp-SFa";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function save(){
-  localStorage.setItem(DB_KEY,JSON.stringify(db));
-}
-function current(){
-  return db.users[currentEmail];
-}
-function setAuthMode(mode){
-  authMode=mode;
-  document.getElementById("authTitle").textContent=mode==="login"?"Bem-vindo!":"Criar minha conta";
-  document.getElementById("authSubtitle").textContent=mode==="login"?"Entre para acompanhar sua evolução.":"Cadastre seus dados para participar.";
-  document.getElementById("nameField").classList.toggle("hidden",mode==="login");
-  document.getElementById("nameInput").required=mode==="register";
-  document.getElementById("authButton").textContent=mode==="login"?"Entrar":"Criar conta";
-  document.getElementById("switchText").textContent=mode==="login"?"Ainda não tem cadastro?":"Já possui uma conta?";
-  document.getElementById("switchAuth").textContent=mode==="login"?" Criar conta":" Fazer login";
-}
-document.getElementById("switchAuth").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
+let currentUser = null;
+let currentProfile = null;
+let activities = [];
+let weighIns = [];
+let profiles = [];
 
-document.getElementById("authForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const email=document.getElementById("emailInput").value.trim().toLowerCase();
-  const password=document.getElementById("passwordInput").value;
-  const name=document.getElementById("nameInput").value.trim();
-  if(authMode==="register"){
-    if(!name){alert("Informe seu nome.");return}
-    if(db.users[email]){alert("Este e-mail já está cadastrado.");return}
-    db.users[email]={name,password,activities:[],weights:[]};
-    save();
-    alert("Cadastro criado! Agora você já pode entrar.");
-    setAuthMode("login");
-    document.getElementById("passwordInput").value="";
-    return;
-  }
-  const user=db.users[email];
-  if(!user||user.password!==password){alert("E-mail ou senha incorretos.");return}
-  currentEmail=email;
-  localStorage.setItem(SESSION_KEY,email);
-  openApp();
-});
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString("pt-BR",{maximumFractionDigits:2});
+const dateFmt = d => d ? new Date(d+"T12:00:00").toLocaleDateString("pt-BR") : "";
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => new Date().toISOString().slice(0,10);
 
-function openApp(){
-  if(!currentEmail||!db.users[currentEmail]){
-    currentEmail=null;
-    localStorage.removeItem(SESSION_KEY);
-    document.getElementById("loginScreen").classList.remove("hidden");
-    document.getElementById("app").classList.add("hidden");
-    return;
-  }
-  document.getElementById("loginScreen").classList.add("hidden");
-  document.getElementById("app").classList.remove("hidden");
-  render();
+function message(text,error=false){
+  $("globalMessage").textContent=text;
+  $("globalMessage").className="small "+(error?"error":"success");
+  setTimeout(()=>$("globalMessage").textContent="",6000);
 }
-function logout(){
-  currentEmail=null;
-  localStorage.removeItem(SESSION_KEY);
-  document.getElementById("app").classList.add("hidden");
-  document.getElementById("loginScreen").classList.remove("hidden");
-  document.getElementById("authForm").reset();
-  setAuthMode("login");
+function authNotice(text){
+  $("authNotice").textContent=text;
+  $("authNotice").classList.remove("hidden");
 }
-function showPage(id,btn){
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active");
-  render();
+function setScreen(name){
+  $("authView").classList.toggle("hidden",name!=="auth");
+  $("profileView").classList.toggle("hidden",name!=="profile");
+  $("appView").classList.toggle("hidden",name!=="app");
+  $("logoutBtn").classList.toggle("hidden",name==="auth");
 }
-function getStats(user){
-  const weights=[...user.weights].sort((a,b)=>a.date.localeCompare(b.date));
-  const first=weights[0],last=weights[weights.length-1];
-  const loss=first&&last?first.kg-last.kg:0;
-  const pct=first&&first.kg>0?loss/first.kg*100:0;
-  const km=user.activities.reduce((s,a)=>s+Number(a.distance||0),0);
-  const mins=user.activities.reduce((s,a)=>s+Number(a.duration||0),0);
-  return {loss,pct,km,mins,weights,last,activities:user.activities};
+function showTab(tab){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  ["home","register","history","ranking"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==tab));
+  if(tab==="history"||tab==="ranking"||tab==="home") refreshData();
 }
-function allStats(){
-  return participants().map(user=>({name:user.name,email:user.email,...getStats(user)}));
+function weightStats(userId){
+  const list=weighIns.filter(w=>w.user_id===userId).sort((a,b)=>a.weigh_date.localeCompare(b.weigh_date));
+  const base=list.find(w=>w.weigh_date>="2026-12-27"&&w.weigh_date<="2026-12-31");
+  const latest=list[list.length-1];
+  let pct=0;
+  if(base&&latest&&Number(base.weight_kg)>0) pct=(Number(base.weight_kg)-Number(latest.weight_kg))/Number(base.weight_kg)*100;
+  return {base,latest,pct};
 }
-function pointsFor(stats){
-  const points={};
-  stats.forEach(s=>points[s.email]=0);
-  ["pct","km","mins"].forEach(key=>{
-    const max=Math.max(...stats.map(s=>s[key]));
-    const leaders=stats.filter(s=>s[key]===max);
-    if(leaders.length>1)leaders.forEach(p=>points[p.email]+=1);
-    else if(stats.length>1){
-      points[leaders[0].email]+=2;
-      const second=Math.max(...stats.filter(s=>s.email!==leaders[0].email).map(s=>s[key]));
-      stats.filter(s=>s.email!==leaders[0].email&&s[key]===second).forEach(p=>points[p.email]+=1);
-    }else if(leaders.length===1)points[leaders[0].email]+=2;
-  });
-  return points;
+function statsFor(userId){
+  const list=activities.filter(a=>a.user_id===userId);
+  const distance=list.filter(a=>["Corrida","Caminhada"].includes(a.activity_type)).reduce((s,a)=>s+Number(a.distance_km||0),0);
+  const minutes=list.reduce((s,a)=>s+Number(a.duration_minutes||0),0);
+  return {count:list.length,distance,minutes,weight:weightStats(userId).pct};
 }
-function rankingHTML(list,format){
-  if(!list.length)return '<div class="empty">Nenhum participante cadastrado.</div>';
-  return list.map((p,i)=>`<div class="item">
-    <div class="row"><div class="rank">${i+1}º</div><strong>${escapeHTML(p.name)}</strong></div>
-    <strong class="gold">${format(p)}</strong>
-  </div>`).join("");
+function scorePair(values){
+  const sorted=[...values].sort((a,b)=>b.value-a.value);
+  const out={};
+  if(!sorted.length)return out;
+  if(sorted.length===1){out[sorted[0].id]=2;return out;}
+  if(sorted[0].value===sorted[1].value){sorted.forEach(x=>out[x.id]=1);return out;}
+  out[sorted[0].id]=2;
+  out[sorted[1].id]=1;
+  return out;
 }
-function formatDate(date){return date.split("-").reverse().join("/")}
-function escapeHTML(str){
-  return String(str).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function rankingRows(values,unit="",percent=false){
+  const sorted=[...values].sort((a,b)=>b.value-a.value);
+  if(!sorted.length)return '<p class="muted small">Aguardando registros.</p>';
+  return sorted.map((x,i)=>`<div class="rankrow"><div class="place">${i+1}º</div><div><b>${esc(x.name)}</b></div><div class="value">${fmt(x.value)}${unit}</div></div>`).join("");
+}
+async function refreshData(){
+  if(!currentUser||!currentProfile)return;
+  const [a,w,p]=await Promise.all([
+    db.from("challenge_activities").select("*").order("activity_date",{ascending:false}),
+    db.from("challenge_weigh_ins").select("*").order("weigh_date",{ascending:true}),
+    db.from("challenge_profiles").select("*")
+  ]);
+  if(a.error||w.error||p.error){message((a.error||w.error||p.error).message,true);return;}
+  activities=a.data||[];weighIns=w.data||[];profiles=p.data||[];
+  renderAll();
+}
+function renderAll(){
+  const mine=statsFor(currentUser.id);
+  $("welcomeName").textContent="Olá, "+currentProfile.participant+"!";
+  $("statActivities").textContent=mine.count;
+  $("statDistance").textContent=fmt(mine.distance);
+  $("statTime").textContent=Math.floor(mine.minutes/60)+"h "+(mine.minutes%60)+"m";
+  $("statWeight").textContent=fmt(mine.weight)+"%";
+  const ws=weightStats(currentUser.id);
+  $("homeSummary").innerHTML=ws.base&&ws.latest?
+    `Peso inicial: <b>${fmt(ws.base.weight_kg)} kg</b><br>Último peso: <b>${fmt(ws.latest.weight_kg)} kg</b><br>Variação: <b>${fmt(Number(ws.base.weight_kg)-Number(ws.latest.weight_kg))} kg</b>`:
+    "Registre seu peso inicial entre 27 e 31/12/2026 para acompanhar sua evolução.";
+  const recent=activities.filter(a=>a.user_id===currentUser.id).slice(0,4);
+  $("recentActivities").innerHTML=recent.length?recent.map(activityHTML).join(""):'<p class="muted">Nenhuma atividade registrada.</p>';
+  const mineA=activities.filter(a=>a.user_id===currentUser.id);
+  $("historyActivities").innerHTML=mineA.length?mineA.map(activityHTML).join(""):'<p class="muted">Nenhuma atividade registrada.</p>';
+  const mineW=weighIns.filter(w=>w.user_id===currentUser.id);
+  $("historyWeights").innerHTML=mineW.length?mineW.map(w=>`<div class="item"><b>${fmt(w.weight_kg)} kg</b><span class="muted small"> — ${dateFmt(w.weigh_date)}</span></div>`).join(""):'<p class="muted">Nenhuma pesagem registrada.</p>';
+  renderRankings();
 }
 function activityHTML(a){
-  return `<div class="item"><div><strong>${escapeHTML(a.type)}</strong>
-  <div class="small">${formatDate(a.date)} · ${a.duration} min</div>
-  ${a.note?`<div class="small">${escapeHTML(a.note)}</div>`:""}</div>
-  <div>${a.distance?`<strong class="gold">${Number(a.distance).toFixed(2)} km</strong>`:""}</div></div>`;
+  return `<div class="item"><div class="itemtop"><b>${esc(a.activity_type)}</b><span class="pill">${dateFmt(a.activity_date)}</span></div><div class="small muted">${a.duration_minutes} min${a.distance_km?` • ${fmt(a.distance_km)} km`:""}</div>${a.note?`<div class="small" style="margin-top:5px">${esc(a.note)}</div>`:""}</div>`;
 }
-function render(){
-  const user=current();
-  if(!user)return;
-  user.email=currentEmail;
-  const s=getStats(user);
-  const stats=allStats();
-  const points=pointsFor(stats);
-  const general=[...stats].sort((a,b)=>points[b.email]-points[a.email]);
-  const position=general.findIndex(p=>p.email===currentEmail)+1;
-
-  document.getElementById("hello").textContent="Olá, "+user.name+"!";
-  document.getElementById("homeWeight").textContent=s.last?s.last.kg.toFixed(1):"--";
-  document.getElementById("homeLoss").textContent=s.weights.length?s.loss.toFixed(1)+" kg":"--";
-  document.getElementById("homePercent").textContent=s.weights.length?s.pct.toFixed(2)+"%":"Sem pesagem";
-  document.getElementById("homeKm").textContent=s.km.toFixed(2);
-  document.getElementById("homeTime").textContent=(s.mins/60).toFixed(1)+"h";
-  document.getElementById("homePosition").textContent=stats.length?position+"º lugar":"--";
-  document.getElementById("homePoints").textContent=points[currentEmail]||0;
-  document.getElementById("homeActivities").textContent=s.activities.length;
-  document.getElementById("consistency").textContent=s.activities.length;
-  document.getElementById("consistencyBar").style.width=Math.min(s.activities.length/30*100,100)+"%";
-
-  const recent=[...s.activities].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
-  document.getElementById("recentActivities").innerHTML=recent.length?recent.map(activityHTML).join(""):'<div class="empty">Nenhuma atividade registrada ainda.</div>';
-  document.getElementById("historyActivities").innerHTML=[...s.activities].sort((a,b)=>b.date.localeCompare(a.date)).map(activityHTML).join("")||'<div class="empty">Nenhuma atividade registrada.</div>';
-  document.getElementById("historyWeights").innerHTML=[...s.weights].sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`<div class="item"><span>${formatDate(w.date)}</span><strong>${w.kg.toFixed(2)} kg</strong></div>`).join("")||'<div class="empty">Nenhuma pesagem registrada.</div>';
-
-  document.getElementById("generalRanking").innerHTML=rankingHTML(general,p=>(points[p.email]||0)+" pontos");
-  document.getElementById("weightRanking").innerHTML=rankingHTML([...stats].sort((a,b)=>b.pct-a.pct),p=>p.weights.length?p.pct.toFixed(2)+"%":"Sem pesagem");
-  document.getElementById("distanceRanking").innerHTML=rankingHTML([...stats].sort((a,b)=>b.km-a.km),p=>p.km.toFixed(2)+" km");
-  document.getElementById("timeRanking").innerHTML=rankingHTML([...stats].sort((a,b)=>b.mins-a.mins),p=>p.mins+" min");
-  renderModality();
+function renderRankings(){
+  const people=profiles.map(p=>({id:p.user_id,name:p.participant,stats:statsFor(p.user_id)}));
+  const weight=people.map(p=>({id:p.id,name:p.name,value:p.stats.weight}));
+  const distance=people.map(p=>({id:p.id,name:p.name,value:p.stats.distance}));
+  const time=people.map(p=>({id:p.id,name:p.name,value:p.stats.minutes}));
+  $("weightRanking").innerHTML=rankingRows(weight,"%");
+  $("distanceRanking").innerHTML=rankingRows(distance," km");
+  $("timeRanking").innerHTML=rankingRows(time," min");
+  const sw=scorePair(weight),sd=scorePair(distance),st=scorePair(time);
+  const general=people.map(p=>({id:p.id,name:p.name,value:(sw[p.id]||0)+(sd[p.id]||0)+(st[p.id]||0)}));
+  $("generalRanking").innerHTML=rankingRows(general," pts");
+  const modalities=["Corrida","Caminhada","Musculação","Exercícios livres","Futebol","Esportes diversos","Outros"];
+  $("modalityRanking").innerHTML=modalities.map(m=>{
+    const vals=people.map(p=>({id:p.id,name:p.name,value:activities.filter(a=>a.user_id===p.id&&a.activity_type===m).reduce((s,a)=>s+Number(a.duration_minutes||0),0)}));
+    return `<div class="item"><b>${m}</b>${rankingRows(vals," min")}</div>`;
+  }).join("");
 }
-document.getElementById("type").addEventListener("change",()=>{
-  const isDistance=["Corrida","Caminhada"].includes(document.getElementById("type").value);
-  document.getElementById("distanceField").classList.toggle("hidden",!isDistance);
-  document.getElementById("distance").required=isDistance;
-});
-document.getElementById("activityForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const user=current();
-  const type=document.getElementById("type").value;
-  const date=document.getElementById("activityDate").value;
-  const duration=Number(document.getElementById("duration").value);
-  const distance=Number(document.getElementById("distance").value||0);
-  if(!date||!duration||duration<1){alert("Confira a data e a duração.");return}
-  if(["Corrida","Caminhada"].includes(type)&&distance<=0){alert("Informe a distância.");return}
-  user.activities.push({type,date,duration,distance,note:document.getElementById("note").value});
-  save();e.target.reset();render();alert("Atividade registrada!");
-});
-document.getElementById("weightForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const user=current();
-  const kg=Number(document.getElementById("weight").value);
-  const date=document.getElementById("weightDate").value;
-  if(!date||kg<20||kg>400){alert("Confira o peso e a data.");return}
-  user.weights.push({kg,date});
-  save();e.target.reset();render();alert("Peso registrado!");
-});
-function renderModality(){
-  const type=document.getElementById("modality").value;
-  const list=participants().map(user=>{
-    const activities=user.activities.filter(a=>a.type===type);
-    return {name:user.name,total:activities.reduce((s,a)=>s+a.duration,0),km:activities.reduce((s,a)=>s+Number(a.distance||0),0)};
-  }).sort((a,b)=>(type==="Corrida"||type==="Caminhada")?b.km-a.km:b.total-a.total);
-  document.getElementById("modalityRanking").innerHTML=rankingHTML(list,p=>(type==="Corrida"||type==="Caminhada")?p.km.toFixed(2)+" km":p.total+" min");
+async function loadSession(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){setScreen("auth");return;}
+  currentUser=session.user;
+  const {data,error}=await db.from("challenge_profiles").select("*").eq("user_id",currentUser.id).maybeSingle();
+  if(error){message(error.message,true);setScreen("auth");return;}
+  if(!data){setScreen("profile");return;}
+  currentProfile=data;
+  setScreen("app");
+  $("activityDate").value="2027-01-01";
+  $("weightDate").value=today()<"2026-12-27"?"2026-12-27":today();
+  await refreshData();
 }
-document.getElementById("activityDate").value="2027-01-01";
-document.getElementById("weightDate").value="2026-12-27";
-setAuthMode("login");
-openApp();
+$("showRegister").onclick=e=>{e.preventDefault();$("loginFields").classList.add("hidden");$("registerFields").classList.remove("hidden");$("authNotice").classList.add("hidden")};
+$("showLogin").onclick=e=>{e.preventDefault();$("registerFields").classList.add("hidden");$("loginFields").classList.remove("hidden");$("authNotice").classList.add("hidden")};
+$("registerBtn").onclick=async()=>{
+  const name=$("registerName").value.trim(),email=$("registerEmail").value.trim(),password=$("registerPassword").value,participant=$("registerParticipant").value;
+  if(!name||!email||password.length<6||!participant){authNotice("Preencha todos os campos. A senha deve ter pelo menos 6 caracteres.");return}
+  const {data:existing,error:checkError}=await db.from("challenge_profiles").select("participant").eq("participant",participant).maybeSingle();
+  if(checkError){authNotice(checkError.message);return}
+  if(existing){authNotice("Este participante já possui uma conta. Escolha o outro participante.");return}
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name}}});
+  if(error){authNotice(error.message);return}
+  if(data.session){
+    currentUser=data.user;
+    const {error:profileError}=await db.from("challenge_profiles").insert({user_id:data.user.id,participant});
+    if(profileError){authNotice(profileError.message);return}
+    authNotice("Conta criada! Entrando no desafio...");
+    await loadSession();
+  }else{
+    authNotice("Cadastro iniciado! Confira seu e-mail e confirme a conta. Depois volte aqui e faça login.");
+  }
+};
+$("loginBtn").onclick=async()=>{
+  const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+  const {error}=await db.auth.signInWithPassword({email,password});
+  if(error){authNotice(error.message);return}
+  $("authNotice").classList.add("hidden");
+  await loadSession();
+};
+$("saveProfileBtn").onclick=async()=>{
+  const participant=$("profileParticipant").value;
+  if(!participant){message("Escolha Giovani ou Bruno.",true);return}
+  const {data:existing,error:checkError}=await db.from("challenge_profiles").select("participant").eq("participant",participant).maybeSingle();
+  if(checkError){message(checkError.message,true);return}
+  if(existing){message("Este participante já está vinculado a outra conta.",true);return}
+  const {error}=await db.from("challenge_profiles").insert({user_id:currentUser.id,participant});
+  if(error){message(error.message,true);return}
+  await loadSession();
+};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;currentProfile=null;setScreen("auth")};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$("activityType").onchange=()=>{
+  $("distanceGroup").classList.toggle("hidden",!["Corrida","Caminhada"].includes($("activityType").value));
+};
+$("saveActivityBtn").onclick=async()=>{
+  const type=$("activityType").value,date=$("activityDate").value,duration=Number($("activityDuration").value),distance=Number($("activityDistance").value);
+  if(!date||date<"2027-01-01"||date>"2027-03-31"){message("A data da atividade deve estar entre 01/01/2027 e 31/03/2027.",true);return}
+  if(!Number.isInteger(duration)||duration<1||duration>1440){message("Informe uma duração válida em minutos.",true);return}
+  const needsDistance=["Corrida","Caminhada"].includes(type);
+  if(needsDistance&&(!distance||distance<=0)){message("Informe a distância da corrida ou caminhada.",true);return}
+  const payload={user_id:currentUser.id,activity_type:type,activity_date:date,duration_minutes:duration,distance_km:needsDistance?distance:null,note:$("activityNote").value.trim()||null};
+  const {error}=await db.from("challenge_activities").insert(payload);
+  if(error){message(error.message,true);return}
+  $("activityDuration").value="";$("activityDistance").value="";$("activityNote").value="";
+  message("Atividade registrada com sucesso!");
+  await refreshData();showTab("home");
+};
+$("saveWeightBtn").onclick=async()=>{
+  const date=$("weightDate").value,weight=Number($("weightValue").value);
+  if(!date||date<"2026-12-27"||date>"2027-03-31"){message("A data da pesagem deve estar entre 27/12/2026 e 31/03/2027.",true);return}
+  if(!weight||weight<20||weight>400){message("Informe um peso válido.",true);return}
+  const {error}=await db.from("challenge_weigh_ins").insert({user_id:currentUser.id,weigh_date:date,weight_kg:weight});
+  if(error){message(error.message,true);return}
+  $("weightValue").value="";
+  message("Peso registrado com sucesso!");
+  await refreshData();showTab("home");
+};
+db.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT"){currentUser=null;currentProfile=null;setScreen("auth")}
+});
+loadSession();
 </script>
 </body>
 </html>
