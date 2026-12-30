@@ -48,6 +48,10 @@ input:focus,select:focus{border-color:var(--green2)}
 .general-card{border-color:#52795a;background:linear-gradient(135deg,#1b3422,#151e18)}
 .general-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:17px}
 .general-metric{min-width:0}.general-metric .stat-value{font-size:23px}
+.score-track{height:10px;background:#29332c;border-radius:20px;overflow:hidden;margin-top:8px}
+.score-fill{height:100%;background:var(--green);border-radius:20px}
+.score-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:12px}
+.score-label{font-size:12px;color:#c2cec4}
 footer{text-align:center;color:var(--green);font-size:10px;font-weight:bold;letter-spacing:1px;padding:25px 10px}
 .hidden{display:none!important}
 /* Modal realmente fixo sobre a tela inteira */
@@ -106,11 +110,8 @@ footer{text-align:center;color:var(--green);font-size:10px;font-weight:bold;lett
   <select id="participant" onchange="rememberCode()"><option value="Giovani">Giovani</option><option value="Bruno">Bruno</option></select>
   <label for="participantCode">Seu código individual</label><input id="participantCode" type="password" autocomplete="off" placeholder="Digite seu código" />
   <label for="activity">Modalidade</label>
-  <select id="activity" onchange="toggleActivityFields()">
-    <option value="Corrida">🏃 Corrida</option><option value="Caminhada">🚶 Caminhada</option><option value="Exercícios diversos">💪 Exercícios diversos</option>
-  </select>
+  <select id="activity"><option value="Corrida/Caminha">🏃🚶 Corrida/Caminha</option></select>
   <div id="distanceField"><label for="distance">Distância (km)</label><input id="distance" type="number" min="0.01" step="0.01" placeholder="Ex.: 5"></div>
-  <div id="descriptionField" class="hidden"><label for="description">Descrição do exercício</label><input id="description" type="text" placeholder="Ex.: Treino funcional"></div>
   <label for="duration">Duração (minutos)</label><input id="duration" type="number" min="1" step="1" placeholder="Ex.: 30">
   <button class="primary" onclick="saveWorkout()">SALVAR TREINO</button>
 
@@ -178,27 +179,42 @@ async function sendRecord(payload){const before=payload.acao==='treino'?data.wor
  const after=payload.acao==='treino'?data.workouts.length:data.participants[payload.nome]?.weights.length||0;
  if(after<=before)throw new Error('Não consegui confirmar o registro na planilha. Confira seu código e tente novamente.');}
 function getStats(name){const workouts=data.workouts.filter(w=>w.participant===name),p=data.participants[name];const km=workouts.reduce((sum,w)=>sum+Number(w.distance||0),0),minutes=workouts.reduce((sum,w)=>sum+Number(w.duration||0),0);return{name,workouts,km,minutes,initial:p.initialWeight,current:p.currentWeight,lost:p.initialWeight>0?p.initialWeight-p.currentWeight:0};}
-function renderAll(){renderHome();renderRanking();renderProfile();updateWeightInfo();}
 function showPage(page){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+page).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='inicio')renderHome();if(page==='ranking')renderRanking('general');if(page==='perfil')renderProfile();if(page==='treinar'){updateWeightInfo();rememberCode();}window.scrollTo({top:0,behavior:'smooth'});refreshData(true);}
+function renderAll(){renderHome();renderRanking();renderProfile();updateWeightInfo();}
 function renderHome(){const all=['Giovani','Bruno'].map(getStats);document.getElementById('totalKm').textContent=fmt(all.reduce((a,s)=>a+s.km,0));document.getElementById('totalMinutes').textContent=all.reduce((a,s)=>a+s.minutes,0);document.getElementById('homeParticipants').innerHTML=all.map(s=>`<div class="card"><div class="person-row"><div><div class="person-name">${s.name}</div><div class="person-detail">${s.minutes} min de atividade • ${fmt(s.lost)} kg de diferença</div></div><div class="pill">${fmt(s.km)} km</div></div></div>`).join('');}
+
+/* Pontuação geral: cada indicador tem o mesmo peso (1/3).
+   Em cada indicador, a pontuação é proporcional ao resultado de cada participante.
+   Peso perdido negativo é tratado como zero ponto; se ambos tiverem zero no indicador, cada um recebe 50%. */
+function getGeneralScores(stats){
+ const keys=['lost','km','minutes'];
+ const scores={Giovani:0,Bruno:0};
+ const breakdown=keys.map(key=>{
+  const rawA=Number(stats[0][key]||0),rawB=Number(stats[1][key]||0);
+  const a=key==='lost'?Math.max(0,rawA):Math.max(0,rawA);
+  const b=key==='lost'?Math.max(0,rawB):Math.max(0,rawB);
+  const total=a+b;
+  const shareA=total>0?a/total*100:50;
+  const shareB=total>0?b/total*100:50;
+  scores.Giovani+=shareA/3;
+  scores.Bruno+=shareB/3;
+  return{key,a:rawA,b:rawB,shareA,shareB};
+ });
+ return{scores,breakdown};
+}
 function renderRanking(type='general'){
  const list=document.getElementById('rankingList'),stats=['Giovani','Bruno'].map(getStats);
  if(type==='general'){
-  const metrics=[
-   {key:'lost',label:'Peso perdido',unit:'kg',format:v=>fmt(v)+' kg'},
-   {key:'km',label:'Quilômetros',unit:'km',format:v=>fmt(v)+' km'},
-   {key:'minutes',label:'Tempo ativo',unit:'min',format:v=>v+' min'}
-  ];
-  const points={Giovani:0,Bruno:0};
-  const outcomes=metrics.map(m=>{
-   const a=stats[0][m.key],b=stats[1][m.key];
-   const winner=Math.abs(a-b)<0.000001?'Empate':a>b?'Giovani':'Bruno';
-   if(winner!=='Empate')points[winner]++;
-   return {...m,a,b,winner};
-  });
-  const leader=points.Giovani===points.Bruno?'Disputa empatada':points.Giovani>points.Bruno?'Giovani está na frente':'Bruno está na frente';
-  const score=points.Giovani===points.Bruno?`${points.Giovani} × ${points.Bruno}`:`${points.Giovani} × ${points.Bruno}`;
-  list.innerHTML=`<div class="card general-card"><div class="stat-label">🏆 LIDERANÇA DA DISPUTA</div><div class="stat-value" style="font-size:23px;line-height:1.25">${leader}</div><div class="stat-unit" style="margin-top:7px">Placar por categorias: Giovani ${points.Giovani} × ${points.Bruno} Bruno</div></div><div class="section-title" style="font-size:16px;margin-top:22px">Comparativo dos participantes</div>${stats.map(s=>`<div class="card"><div class="person-row"><div class="person-name">${s.name}</div><div class="pill">${points[s.name]} ${points[s.name]===1?'ponto':'pontos'}</div></div><div class="history-detail" style="margin-top:10px">${fmt(s.lost)} kg perdidos • ${fmt(s.km)} km • ${s.minutes} min ativos</div></div>`).join('')}<div class="section-title" style="font-size:16px;margin-top:22px">Quem venceu cada categoria</div>${outcomes.map(o=>`<div class="card"><div class="person-row"><div><div class="person-name">${o.label}</div><div class="person-detail">Giovani: ${o.format(o.a)} • Bruno: ${o.format(o.b)}</div></div><div class="pill">${o.winner==='Empate'?'Empate':o.winner+' venceu'}</div></div></div>`).join('')}<div class="subtitle" style="margin-top:12px">Cada categoria vale 1 ponto. Vence o ranking geral quem ganhar mais categorias. Em caso de igualdade, a disputa fica empatada.</div>`;
+  const result=getGeneralScores(stats),a=result.scores.Giovani,b=result.scores.Bruno;
+  const leader=Math.abs(a-b)<0.01?'Disputa empatada':a>b?'Giovani está na frente':'Bruno está na frente';
+  const scoreA=a.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const scoreB=b.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const metricLabels={lost:'KG perdidos',km:'KM percorridos',minutes:'Tempo de atividade'};
+  const metricValues={lost:'kg',km:'km',minutes:'min'};
+  list.innerHTML=`<div class="card general-card"><div class="stat-label">🏆 LIDERANÇA DA DISPUTA</div><div class="stat-value" style="font-size:23px;line-height:1.25">${leader}</div><div class="stat-unit" style="margin-top:7px">Pontuação equilibrada • cada critério vale ⅓</div><div class="general-grid"><div class="general-metric"><div class="stat-label">GIOVANI</div><div class="stat-value">${scoreA}</div><div class="stat-unit">de 100 pontos</div></div><div class="general-metric"><div class="stat-label">BRUNO</div><div class="stat-value">${scoreB}</div><div class="stat-unit">de 100 pontos</div></div><div class="general-metric"><div class="stat-label">DIFERENÇA</div><div class="stat-value">${fmt(Math.abs(a-b))}</div><div class="stat-unit">pontos</div></div></div></div>
+  <div class="section-title" style="font-size:16px;margin-top:22px">Pontuação por critério</div>
+  ${result.breakdown.map(item=>{const label=metricLabels[item.key];const unit=metricValues[item.key];const valA=item.key==='minutes'?item.a+' min':fmt(item.a)+' '+unit;const valB=item.key==='minutes'?item.b+' min':fmt(item.b)+' '+unit;return `<div class="card"><div class="person-name">${label}</div><div class="score-row"><span class="score-label">Giovani — ${valA}</span><strong>${fmt(item.shareA)}%</strong></div><div class="score-track"><div class="score-fill" style="width:${item.shareA}%"></div></div><div class="score-row"><span class="score-label">Bruno — ${valB}</span><strong>${fmt(item.shareB)}%</strong></div><div class="score-track"><div class="score-fill" style="width:${item.shareB}%;opacity:.65"></div></div></div>`;}).join('')}
+  <div class="subtitle" style="margin-top:12px">Os três critérios têm o mesmo peso. Em cada um, a participação de cada competidor é calculada proporcionalmente ao total dos dois. A soma final vai de 0 a 100 pontos. Se ambos tiverem zero em um critério, cada um recebe metade dos pontos desse critério.</div>`;
  }else{
   const value=s=>type==='km'?s.km:type==='minutes'?s.minutes:s.lost;
   stats.sort((a,b)=>value(b)-value(a));
@@ -207,8 +223,23 @@ function renderRanking(type='general'){
  }
  document.querySelectorAll('#page-ranking .tab').forEach((b,i)=>b.classList.toggle('active',['general','km','minutes','weight'][i]===type));
 }
-function toggleActivityFields(){const exercise=document.getElementById('activity').value==='Exercícios diversos';document.getElementById('distanceField').classList.toggle('hidden',exercise);document.getElementById('descriptionField').classList.toggle('hidden',!exercise);}
-async function saveWorkout(){if(loading)return;const participant=document.getElementById('participant').value,code=document.getElementById('participantCode').value.trim(),activity=document.getElementById('activity').value,duration=Number(document.getElementById('duration').value),distance=activity==='Exercícios diversos'?0:Number(document.getElementById('distance').value),description=document.getElementById('description').value.trim();if(!code){alert('Digite seu código individual.');return;}if(!Number.isFinite(duration)||duration<=0){alert('Informe uma duração válida.');return;}if(activity!=='Exercícios diversos'&&(!Number.isFinite(distance)||distance<=0)){alert('Informe uma distância válida.');return;}if(activity==='Exercícios diversos'&&!description){alert('Descreva o exercício realizado.');return;}savedCodes[participant]=code;persistCodes();loading=true;try{await sendRecord({acao:'treino',codigo:code,modalidade:activity,distancia:distance,duracao:duration,descricao:description});showModal({title:'TREINO REGISTRADO!',message:'Mandou bem! Mais um passo rumo ao seu objetivo.',icon:'✓',success:'+ TREINO CONCLUÍDO',rows:[['Participante',participant],['Atividade',activity],...(distance>0?[['Distância',fmt(distance)+' km']]:[['Exercício',description]]),['Duração',duration+' minutos']]});document.getElementById('distance').value='';document.getElementById('duration').value='';document.getElementById('description').value='';}catch(e){alert(e.message);}finally{loading=false;}}
+async function saveWorkout(){
+ if(loading)return;
+ const participant=document.getElementById('participant').value;
+ const code=document.getElementById('participantCode').value.trim();
+ const activity='Corrida/Caminha';
+ const duration=Number(document.getElementById('duration').value);
+ const distance=Number(document.getElementById('distance').value);
+ if(!code){alert('Digite seu código individual.');return;}
+ if(!Number.isFinite(distance)||distance<=0){alert('Informe uma distância válida.');return;}
+ if(!Number.isFinite(duration)||duration<=0){alert('Informe uma duração válida.');return;}
+ savedCodes[participant]=code;persistCodes();loading=true;
+ try{
+  await sendRecord({acao:'treino',codigo:code,modalidade:activity,distancia:distance,duracao:duration,descricao:''});
+  showModal({title:'TREINO REGISTRADO!',message:'Mandou bem! Mais um passo rumo ao seu objetivo.',icon:'✓',success:'+ TREINO CONCLUÍDO',rows:[['Participante',participant],['Atividade',activity],['Distância',fmt(distance)+' km'],['Duração',duration+' minutos']]});
+  document.getElementById('distance').value='';document.getElementById('duration').value='';
+ }catch(e){alert(e.message);}finally{loading=false;}
+}
 function updateWeightInfo(){const p=data.participants[document.getElementById('weightParticipant').value];document.getElementById('currentWeight').textContent=fmt(p.currentWeight)+' kg';document.getElementById('initialWeight').textContent=p.initialWeight>0?'Peso inicial: '+fmt(p.initialWeight)+' kg':'Peso inicial: ainda não cadastrado';}
 async function saveWeight(){if(loading)return;const name=document.getElementById('weightParticipant').value,code=document.getElementById('participantCode').value.trim(),value=Number(document.getElementById('newWeight').value);if(!code){alert('Digite seu código individual no campo acima, na seção de treino.');return;}if(!Number.isFinite(value)||value<=0){alert('Informe um peso válido.');return;}const first=data.participants[name].initialWeight===0;savedCodes[name]=code;persistCodes();loading=true;try{await sendRecord({acao:'peso',codigo:code,peso:value,nome:name});showModal({title:'PESO ATUALIZADO!',message:first?'Sua primeira pesagem foi cadastrada e será sua referência inicial.':'Sua nova pesagem foi registrada. O peso inicial foi preservado.',icon:'⚖',success:'PESAGEM SALVA',rows:[['Participante',name],['Peso atual',fmt(value)+' kg'],['Peso inicial',fmt(data.participants[name].initialWeight)+' kg'],['Diferença',fmt(data.participants[name].initialWeight-value)+' kg']]});document.getElementById('newWeight').value='';}catch(e){alert(e.message);}finally{loading=false;}}
 function renderProfile(){const name=document.getElementById('profileParticipant').value,s=getStats(name);document.getElementById('profileWeight').textContent=fmt(s.lost)+' kg';document.getElementById('profileKm').textContent=fmt(s.km);document.getElementById('profileMinutes').textContent=s.minutes;document.getElementById('profileInitial').textContent=fmt(s.initial)+' kg';document.getElementById('profileCurrent').textContent=fmt(s.current)+' kg';document.getElementById('profileDifference').textContent=fmt(s.lost)+' kg';document.getElementById('profileHistory').innerHTML=s.workouts.length?s.workouts.map(w=>`<div class="history-item"><div><div class="history-name">${w.activity==='Exercícios diversos'?w.description:w.activity}</div><div class="history-detail">${parseDate(w.date).toLocaleDateString('pt-BR')} • ${w.duration} min${w.distance>0?' • '+fmt(w.distance)+' km':''}</div></div><div class="pill">Concluído</div></div>`).join(''):`<div class="empty"><div class="symbol">🏃</div>Nenhuma atividade registrada ainda.</div>`;const weights=data.participants[name].weights;document.getElementById('weightHistory').innerHTML=weights.length?weights.map(w=>`<div class="history-item"><div class="history-detail">${parseDate(w.date).toLocaleDateString('pt-BR')}</div><strong>${fmt(w.value)} kg</strong></div>`).join(''):`<div class="empty">Nenhuma pesagem registrada ainda.</div>`;}
@@ -216,7 +247,7 @@ function showModal(config){document.getElementById('modalIcon').textContent=conf
 function closeModal(){document.getElementById('modal').classList.add('hidden');document.body.style.overflow='';renderHome();}
 function closeModalOutside(event){if(event.target.id==='modal')closeModal();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.getElementById('modal').classList.contains('hidden'))closeModal();});
-toggleActivityFields();rememberCode();renderAll();refreshData(false);setInterval(()=>refreshData(true),30000);
+rememberCode();renderAll();refreshData(false);setInterval(()=>refreshData(true),30000);
 </script>
 </body>
 </html>
